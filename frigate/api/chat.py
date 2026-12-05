@@ -42,6 +42,7 @@ from frigate.api.defs.response.chat_response import (
 from frigate.api.defs.tags import Tags
 from frigate.api.event import _build_attribute_filter_clause, events
 from frigate.api.export import _build_export_job, _validate_export_source
+from frigate.automations.tools import AUTOMATION_TOOL_NAMES, execute_automation_tool
 from frigate.config import FrigateConfig
 from frigate.config.classification import SemanticSearchModelEnum
 from frigate.genai.prompts import (
@@ -110,6 +111,7 @@ def get_tools(request: Request) -> JSONResponse:
         semantic_search_enabled=semantic_search_enabled,
         attribute_classifications=attribute_classifications,
         embeddings_language=_embeddings_language(config),
+        node_red_enabled=config.node_red.enabled,
     )
     return JSONResponse(content={"tools": tools})
 
@@ -1013,6 +1015,10 @@ async def _execute_tool_internal(
         return await _execute_create_export(request, arguments, allowed_cameras)
     elif tool_name == "get_event_image":
         return await _execute_get_event_image(request, arguments, allowed_cameras)
+    elif tool_name in AUTOMATION_TOOL_NAMES:
+        return await execute_automation_tool(
+            tool_name, arguments, request.app.frigate_config, _request_roles(request)
+        )
     else:
         logger.error(
             "Tool call failed: unknown tool %r. Expected one of: search_objects, find_similar_objects, "
@@ -1508,6 +1514,7 @@ async def chat_completion(
         semantic_search_enabled=semantic_search_enabled,
         attribute_classifications=attribute_classifications,
         embeddings_language=_embeddings_language(config),
+        node_red_enabled=config.node_red.enabled,
     )
     write_tools = get_write_tool_names(tools)
     llm_tools = strip_tool_access(tools)

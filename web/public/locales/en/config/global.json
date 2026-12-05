@@ -139,6 +139,34 @@
       "description": "Quality of Service level for MQTT publishes/subscriptions (0, 1, or 2)."
     }
   },
+  "node_red": {
+    "label": "Node-RED",
+    "description": "Settings for Node-RED automations that chat can draft, deploy, and run.",
+    "enabled": {
+      "label": "Enable Node-RED automations",
+      "description": "Let chat draft, deploy, and run Node-RED flows (automations)."
+    },
+    "url": {
+      "label": "Node-RED URL",
+      "description": "Base URL of the Node-RED editor and admin API."
+    },
+    "http_node_root": {
+      "label": "HTTP node root",
+      "description": "The httpNodeRoot setting of Node-RED, used to call flows that chat exposes as tools."
+    },
+    "token": {
+      "label": "Admin API token",
+      "description": "Bearer token for the Node-RED admin API; can be provided via environment variables or secrets."
+    },
+    "mqtt_broker_id": {
+      "label": "MQTT broker node ID",
+      "description": "ID of an existing mqtt-broker config node in Node-RED. When unset, flows get a broker node built from the Frigate MQTT settings."
+    },
+    "timeout": {
+      "label": "Request timeout",
+      "description": "Timeout in seconds for requests to Node-RED."
+    }
+  },
   "notifications": {
     "label": "Notifications",
     "description": "Settings to enable and control notifications for all cameras; can be overridden per-camera.",

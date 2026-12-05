@@ -362,6 +362,7 @@ def get_tool_definitions(
     semantic_search_enabled: bool = False,
     attribute_classifications: list[dict[str, Any]] | None = None,
     embeddings_language: Literal["english", "multi"] = "multi",
+    node_red_enabled: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Get OpenAI-compatible tool definitions for Frigate.
@@ -382,6 +383,9 @@ def get_tool_definitions(
     Each definition carries a Frigate-only `access` field ("read" or "write");
     write tools pause for user approval in the chat loop. Strip it with
     `strip_tool_access` before sending the list to a provider.
+
+    When Node-RED automations are enabled, the "automations" tool group from
+    get_automation_tool_definitions is appended.
     """
     search_objects_properties: dict[str, Any] = {
         "camera": {
@@ -834,6 +838,128 @@ def get_tool_definitions(
                         },
                     },
                     "required": ["event_id"],
+                },
+            },
+        },
+    ] + (get_automation_tool_definitions() if node_red_enabled else [])
+
+
+def get_automation_tool_definitions() -> list[dict[str, Any]]:
+    """Tool group "automations": draft, deploy, list, run, and delete Node-RED flows.
+
+    The model fills a vetted template (frigate.automations.templates); it never
+    writes Node-RED JSON. Deploy, delete, and run change state, so they are
+    write tools and pause for the user's approval.
+    """
+    action_schema = {
+        "type": "object",
+        "description": "What the automation does when it fires.",
+        "properties": {
+            "type": {"type": "string", "enum": ["mqtt", "webhook"]},
+            "topic": {"type": "string", "description": "MQTT topic (mqtt)."},
+            "url": {"type": "string", "description": "http(s) URL (webhook)."},
+            "message": {"type": "string", "description": "Message text to send."},
+        },
+        "required": ["type"],
+    }
+    return [
+        {
+            "type": "function",
+            "access": "read",
+            "function": {
+                "name": "list_automations",
+                "description": "List the Node-RED automations created from chat.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        },
+        {
+            "type": "function",
+            "access": "read",
+            "function": {
+                "name": "draft_automation",
+                "description": (
+                    "Draft a Node-RED automation from a template and check it. "
+                    "'object_alert' fires when a review item matches cameras, "
+                    "labels, zones, severity, and a daily time window. "
+                    "'http_tool' is run on demand with run_automation. Returns a "
+                    "draft_id and, for object_alert, how often it would have fired "
+                    "in the last 24 hours. Nothing is deployed."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "template": {
+                            "type": "string",
+                            "enum": ["object_alert", "http_tool"],
+                        },
+                        "name": {"type": "string", "description": "Short name."},
+                        "description": {
+                            "type": "string",
+                            "description": "What an http_tool does (shown in lists).",
+                        },
+                        "cameras": {"type": "array", "items": {"type": "string"}},
+                        "labels": {"type": "array", "items": {"type": "string"}},
+                        "zones": {"type": "array", "items": {"type": "string"}},
+                        "severity": {
+                            "type": "string",
+                            "enum": ["alert", "detection"],
+                        },
+                        "start_time": {
+                            "type": "string",
+                            "description": "Window start, HH:MM local 24 hour.",
+                        },
+                        "end_time": {
+                            "type": "string",
+                            "description": "Window end, HH:MM; may cross midnight.",
+                        },
+                        "action": action_schema,
+                    },
+                    "required": ["template", "name", "action"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "access": "write",
+            "function": {
+                "name": "deploy_automation",
+                "description": "Deploy a drafted automation to Node-RED.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"draft_id": {"type": "string"}},
+                    "required": ["draft_id"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "access": "write",
+            "function": {
+                "name": "run_automation",
+                "description": "Run a deployed http_tool automation by its slug.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "slug": {"type": "string"},
+                        "input": {
+                            "type": "object",
+                            "description": "Optional data passed to the flow.",
+                        },
+                    },
+                    "required": ["slug"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "access": "write",
+            "function": {
+                "name": "delete_automation",
+                "description": "Delete a deployed automation by its flow id.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"flow_id": {"type": "string"}},
+                    "required": ["flow_id"],
                 },
             },
         },
