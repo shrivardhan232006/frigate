@@ -77,6 +77,7 @@ from .database import DatabaseConfig
 from .logger import LoggerConfig
 from .mqtt import MqttConfig
 from .network import NetworkingConfig
+from .node_red import NodeRedConfig
 from .profile import ProfileDefinitionConfig
 from .proxy import ProxyConfig
 from .telemetry import TelemetryConfig
@@ -581,6 +582,11 @@ class FrigateConfig(FrigateBaseModel):
     mqtt: MqttConfig = Field(
         title="MQTT",
         description="Settings for connecting and publishing telemetry, snapshots, and event details to an MQTT broker.",
+    )
+    node_red: NodeRedConfig = Field(
+        default_factory=NodeRedConfig,
+        title="Node-RED",
+        description="Settings for Node-RED automations that chat can draft, deploy, and run.",
     )
     notifications: NotificationConfig = Field(
         default_factory=NotificationConfig,

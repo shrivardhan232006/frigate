@@ -156,6 +156,7 @@ const sidebars: SidebarsConfig = {
         items: frigateHttpApiSidebar,
       },
       "integrations/mqtt",
+      "integrations/node_red",
       "integrations/homekit",
       "configuration/metrics",
       "integrations/third_party_extensions",
